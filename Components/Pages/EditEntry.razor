@@ -1,0 +1,356 @@
+@page "/entry/new"
+@page "/entry/{Id:int}"
+@using MindFlow.Models
+@using MindFlow.Services
+@using Markdig
+@inject DatabaseService DB
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<style>
+    .editor-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px 20px 0 0;
+        padding: 32px;
+        color: white;
+        margin-bottom: 0;
+    }
+    
+    .writing-surface {
+        background: white;
+        border-radius: 0 0 20px 20px;
+        padding: 40px;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        min-height: 600px;
+    }
+    
+    .title-input .mud-input-slot {
+        font-family: 'Playfair Display', serif !important;
+        font-size: 2.5rem !important;
+        font-weight: 800 !important;
+        border: none !important;
+        background: transparent !important;
+        padding-left: 0 !important;
+        color: #2d3748 !important;
+    }
+    
+    .title-input .mud-input-underline:before,
+    .title-input .mud-input-underline:after {
+        display: none !important;
+    }
+    
+    .custom-toolbar {
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 12px;
+        padding: 8px;
+        margin-bottom: 24px;
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+    
+    .details-sidebar {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 32px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 4px 24px rgba(102, 126, 234, 0.1);
+        position: sticky;
+        top: 20px;
+    }
+    
+    .mood-selector {
+        background: white;
+        border-radius: 12px;
+        padding: 4px;
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+    
+    .save-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        color: white !important;
+        font-weight: 700 !important;
+        padding: 16px !important;
+        border-radius: 14px !important;
+        box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3) !important;
+    }
+
+    .editor-textarea .mud-input-slot {
+        font-size: 1.1rem !important;
+        line-height: 1.8 !important;
+        color: #4a5568 !important;
+        border: none !important;
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 pb-12">
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <div class="animate-slide-in-left">
+                <div class="editor-header">
+                    <MudText Typo="Typo.h5" Style="font-weight: 700; opacity: 0.8;">@(Id == 0 ? "NEW REFLECTION" : "EDIT ENTRY")</MudText>
+                    <MudTextField @bind-Value="_entry.Title" Placeholder="Give your thought a name..." Variant="Variant.Text" Class="title-input mt-2" />
+                </div>
+                
+                <div class="writing-surface">
+                    <div class="custom-toolbar d-flex align-center gap-1">
+                        <MudIconButton Icon="@Icons.Material.Filled.FormatBold" OnClick="@(() => WrapSelection("**", "**", "bold text"))" Size="Size.Small" Title="Bold" />
+                        <MudIconButton Icon="@Icons.Material.Filled.FormatItalic" OnClick="@(() => WrapSelection("*", "*", "italic text"))" Size="Size.Small" Title="Italic" />
+                        <MudIconButton Icon="@Icons.Material.Filled.FormatQuote" OnClick="@(() => WrapSelection("> ", "", "Quote"))" Size="Size.Small" Title="Quote" />
+                        <MudDivider Vertical="true" FlexItem="true" Class="mx-2" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Title" OnClick="@(() => WrapSelection("# ", "", "Topic"))" Size="Size.Small" Title="Heading" />
+                        <MudIconButton Icon="@Icons.Material.Filled.FormatListBulleted" OnClick="@(() => WrapSelection("- ", "", "Point"))" Size="Size.Small" Title="List" />
+                        <MudSpacer />
+                        <MudToggleIconButton @bind-Toggled="_previewMode" 
+                                           Icon="@Icons.Material.Filled.Visibility" Color="Color.Default" Title="Preview" 
+                                           ToggledIcon="@Icons.Material.Filled.Edit" ToggledColor="Color.Primary" ToggledTitle="Writing" />
+                    </div>
+
+                    @if (_previewMode)
+                    {
+                        <div class="markdown-body pt-4 animate-slide-in-right">
+                            @((MarkupString)RenderMarkdown(_entry.Content))
+                        </div>
+                    }
+                    else
+                    {
+                        <MudTextField @bind-Value="_entry.Content" Placeholder="What's on your mind today?" 
+                                     Variant="Variant.Text" Lines="18" Immediate="true" Class="editor-textarea" />
+                    }
+                </div>
+            </div>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <div class="details-sidebar animate-slide-in-right">
+                <MudText Typo="Typo.h6" Style="font-family: 'Playfair Display', serif; font-weight: 700; color: #2d3748; margin-bottom: 24px;">Mood & Mindset</MudText>
+                
+                <MudSelect T="string" Label="Current Vibe" AnchorOrigin="Origin.BottomCenter" @bind-Value="_entry.PrimaryMood" Required="true" Variant="Variant.Outlined" Class="mood-selector mb-6">
+                    <MudSelectGroup T="string" Text="✨ Positive">
+                        @foreach (var mood in _positiveMoods)
+                        {
+                            <MudSelectItem Value="@mood">@mood</MudSelectItem>
+                        }
+                    </MudSelectGroup>
+                    <MudSelectGroup T="string" Text="🌊 Neutral">
+                        @foreach (var mood in _neutralMoods)
+                        {
+                            <MudSelectItem Value="@mood">@mood</MudSelectItem>
+                        }
+                    </MudSelectGroup>
+                    <MudSelectGroup T="string" Text="⛈️ Negative">
+                        @foreach (var mood in _negativeMoods)
+                        {
+                            <MudSelectItem Value="@mood">@mood</MudSelectItem>
+                        }
+                    </MudSelectGroup>
+                </MudSelect>
+
+                <MudText Typo="Typo.subtitle2" Style="color: #718096; font-weight: 600;" Class="mb-2">Secondary Feelings</MudText>
+                <MudChipSet T="string" SelectionMode="SelectionMode.MultiSelection" 
+                            SelectedValues="_selectedSecondaryMoods" 
+                            SelectedValuesChanged="OnSecondaryMoodsChanged"
+                            CheckMark="true" SelectedColor="Color.Secondary" Class="mb-6">
+                   @foreach (var mood in _positiveMoods.Concat(_neutralMoods).Concat(_negativeMoods))
+                   {
+                       <MudChip T="string" Value="@mood" Text="@mood" Size="Size.Small" Variant="Variant.Text" />
+                   }
+                </MudChipSet>
+
+                <MudDivider Class="my-6" Style="opacity: 0.1;" />
+
+                <MudText Typo="Typo.subtitle2" Style="color: #718096; font-weight: 600;" Class="mb-2">Tags</MudText>
+                <MudAutocomplete T="string" Placeholder="Add tags..." Value="_searchTag" SearchFunc="@SearchTags" 
+                                 ValueChanged="OnTagValueChanged" ResetValueOnEmptyText="true" 
+                                 Variant="Variant.Outlined" Class="mb-2" />
+                
+                <div class="d-flex flex-wrap gap-1 mb-8">
+                    @foreach (var tag in _entry.TagList)
+                    {
+                        <span class="tag-badge d-flex align-center gap-1">
+                            #@tag
+                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" 
+                                           OnClick="@(() => RemoveTagString(tag))" Style="padding: 1px;" />
+                        </span>
+                    }
+                </div>
+
+                <MudButton Variant="Variant.Filled" FullWidth="true" OnClick="Save" Class="save-btn" StartIcon="@Icons.Material.Filled.AutoFixHigh">
+                    Save Flow
+                </MudButton>
+                
+                <MudButton Variant="Variant.Text" FullWidth="true" OnClick="@(() => Nav.NavigateTo("/entries"))" Class="mt-2" Style="color: #a0aec0;">
+                    Discard Changes
+                </MudButton>
+            </div>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private JournalEntry _entry = new();
+    private string _currentTag = "";
+    private bool _previewMode = false;
+
+    private void RemoveTagString(string tag)
+    {
+        var tags = _entry.TagList;
+        tags.Remove(tag);
+        _entry.TagList = tags;
+    }
+    
+    // Moods
+    private List<string> _positiveMoods = new() { "Happy", "Excited", "Relaxed", "Grateful", "Confident" };
+    private List<string> _neutralMoods = new() { "Calm", "Thoughtful", "Curious", "Nostalgic", "Bored" };
+    private List<string> _negativeMoods = new() { "Sad", "Angry", "Stressed", "Lonely", "Anxious" };
+    
+    private List<string> _selectedSecondaryMoods = new();
+
+    // Tags
+    private List<Tag> _allTags = new();
+    private string _searchTag = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("markdownEditor.addKeyboardShortcuts", "editor-textarea", DotNetObjectReference.Create(this));
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnShortcutPressed(string command)
+    {
+        switch (command)
+        {
+            case "bold": await WrapSelection("**", "**", "bold text"); break;
+            case "italic": await WrapSelection("*", "*", "italic text"); break;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _allTags = await DB.GetTagsAsync();
+
+        if (Id != 0)
+        {
+            var existing = await DB.GetEntryAsync(Id);
+            if (existing != null)
+            {
+                _entry = existing;
+                _selectedSecondaryMoods = _entry.SecondaryMoodList;
+            }
+        }
+        else
+        {
+            // Check if entry exists for today
+            var todayEntry = await DB.GetEntryByDateAsync(DateTime.Today);
+            if (todayEntry != null)
+            {
+                Snackbar.Add("You already have an entry for today. Editing it now.", Severity.Info);
+                Nav.NavigateTo($"/entry/{todayEntry.Id}");
+                return;
+            }
+        }
+    }
+
+    private void AddTag()
+    {
+        if (!string.IsNullOrWhiteSpace(_currentTag))
+        {
+            var tags = _entry.TagList;
+            if (!tags.Contains(_currentTag))
+            {
+                tags.Add(_currentTag);
+                _entry.TagList = tags;
+            }
+            _currentTag = "";
+        }
+    }
+
+    private async Task<IEnumerable<string>> SearchTags(string value, CancellationToken token)
+    {
+        await Task.Delay(1); // Simulate async
+        if (string.IsNullOrEmpty(value))
+            return _allTags.Select(x => x.Name);
+        return _allTags.Where(x => x.Name.Contains(value, StringComparison.InvariantCultureIgnoreCase)).Select(x => x.Name);
+    }
+    
+    private void OnTagValueChanged(string value)
+    {
+        if(!string.IsNullOrEmpty(value))
+        {
+             var tags = _entry.TagList;
+            if (!tags.Contains(value))
+            {
+                tags.Add(value);
+                _entry.TagList = tags;
+            }
+            _searchTag = ""; // clear input
+        }
+    }
+
+    private void RemoveTag(MudChip<string> chip)
+    {
+        if (chip.Value == null) return;
+        var tags = _entry.TagList;
+        tags.Remove(chip.Value);
+        _entry.TagList = tags;
+    }
+
+    private void OnSecondaryMoodsChanged(IEnumerable<string> values)
+    {
+        var list = values.ToList();
+        if (list.Count > 2)
+        {
+            Snackbar.Add("Max 2 secondary moods allowed.", Severity.Warning);
+            _selectedSecondaryMoods = list.Take(2).ToList();
+        }
+        else
+        {
+            _selectedSecondaryMoods = list;
+        }
+    }
+
+
+
+    private async Task WrapSelection(string start, string end, string placeholder)
+    {
+        var result = await JS.InvokeAsync<string>("markdownEditor.insertText", "editor-textarea", start, end, placeholder);
+        if (result != null)
+        {
+            _entry.Content = result;
+            StateHasChanged();
+        }
+    }
+
+    private string RenderMarkdown(string content)
+    {
+        if (string.IsNullOrEmpty(content)) return "";
+        
+        // Use advanced pipeline for full markdown support
+        var pipeline = new Markdig.MarkdownPipelineBuilder()
+            .UseAdvancedExtensions() // Enables tables, task lists, auto-links, etc.
+            .Build();
+            
+        return Markdig.Markdown.ToHtml(content, pipeline);
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(_entry.PrimaryMood))
+        {
+            Snackbar.Add("Please select a Primary Mood", Severity.Warning);
+            return;
+        }
+
+        _entry.SecondaryMoodList = _selectedSecondaryMoods;
+        _entry.ContentHtml = RenderMarkdown(_entry.Content);
+
+        await DB.SaveEntryAsync(_entry);
+        Snackbar.Add("Entry Saved!", Severity.Success);
+        Nav.NavigateTo("/entries");
+    }
+}

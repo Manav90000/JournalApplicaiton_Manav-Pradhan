@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json.schemastore.org/sarif-1.0.0",
+  "version": "1.0.0",
+  "runs": [
+    {
+      "tool": {
+        "name": "Microsoft (R) Visual C# Compiler",
+        "version": "5.0.0.0",
+        "fileVersion": "5.0.0-2.25612.105 (44525024)",
+        "semanticVersion": "5.0.0",
+        "language": "en-US"
+      },
+      "results": [
+        {
+          "ruleId": "RZ10012",
+          "level": "warning",
+          "message": "Found markup element with unexpected name 'MudChipGroup'. If this is intended to be a component, add a @using directive for its namespace.",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Pages/EditEntry.razor",
+                "region": {
+                  "startLine": 46,
+                  "startColumn": 17,
+                  "endLine": 46,
+                  "endColumn": 78
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "RZ10012",
+          "level": "warning",
+          "message": "Found markup element with unexpected name 'MudChipGroup'. If this is intended to be a component, add a @using directive for its namespace.",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Pages/EditEntry.razor",
+                "region": {
+                  "startLine": 61,
+                  "startColumn": 17,
+                  "endLine": 61,
+                  "endColumn": 94
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CS0246",
+          "level": "error",
+          "message": "The type or namespace name '_mudThemeProvider' could not be found (are you missing a using directive or an assembly reference?)",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Layout/MainLayout.razor",
+                "region": {
+                  "startLine": 75,
+                  "startColumn": 34,
+                  "endLine": 75,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS0246",
+          "level": "error",
+          "message": "The type or namespace name 'await' could not be found (are you missing a using directive or an assembly reference?)",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Layout/MainLayout.razor",
+                "region": {
+                  "startLine": 75,
+                  "startColumn": 28,
+                  "endLine": 75,
+                  "endColumn": 33
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS0538",
+          "level": "error",
+          "message": "'_mudThemeProvider' in explicit interface declaration is not an interface",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Layout/MainLayout.razor",
+                "region": {
+                  "startLine": 75,
+                  "startColumn": 34,
+                  "endLine": 75,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS0501",
+          "level": "error",
+          "message": "'MainLayout.GetSystemDarkModeAsync()' must declare a body because it is not marked abstract, extern, or partial",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///C:/Users/ADMIN/Desktop/New%20folder%20(2)/JournalApp/Components/Layout/MainLayout.razor",
+                "region": {
+                  "startLine": 75,
+                  "startColumn": 52,
+                  "endLine": 75,
+                  "endColumn": 74
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "rules": {
+        "CS0246": {
+          "id": "CS0246",
+          "defaultLevel": "error",
+          "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0246)",
+          "properties": {
+            "category": "Compiler",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Compiler",
+              "Telemetry",
+              "NotConfigurable"
+            ]
+          }
+        },
+        "CS0501": {
+          "id": "CS0501",
+          "defaultLevel": "error",
+          "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0501)",
+          "properties": {
+            "category": "Compiler",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Compiler",
+              "Telemetry",
+              "NotConfigurable"
+            ]
+          }
+        },
+        "CS0538": {
+          "id": "CS0538",
+          "defaultLevel": "error",
+          "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0538)",
+          "properties": {
+            "category": "Compiler",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Compiler",
+              "Telemetry",
+              "NotConfigurable"
+            ]
+          }
+        },
+        "RZ10012": {
+          "id": "RZ10012",
+          "shortDescription": "Found markup element with unexpected name 'MudChipGroup'. If this is intended to be a component, add a @using directive for its namespace.",
+          "defaultLevel": "warning",
+          "properties": {
+            "category": "Razor",
+            "isEnabledByDefault": true
+          }
+        }
+      }
+    }
+  ]
+}

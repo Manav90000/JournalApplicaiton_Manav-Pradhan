@@ -1,0 +1,265 @@
+@page "/settings"
+@using MindFlow.Services
+@inject DatabaseService DB
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject SecurityService Security
+@inject AppNotificationService Notifications
+
+<style>
+
+    .settings-card {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.08);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 24px;
+        transition: all 0.3s ease;
+    }
+    
+    .settings-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+    }
+    
+    .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 32px;
+        color: white;
+        margin-bottom: 32px;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+    }
+
+    .lock-screen {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 80vh;
+        border-radius: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    .pin-card {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 48px;
+        border-radius: 24px;
+        text-align: center;
+        width: 100%;
+        max-width: 400px;
+    }
+
+    .icon-box {
+        width: 64px;
+        height: 64px;
+        background: var(--primary-gradient);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin-bottom: 20px;
+    }
+</style>
+
+@if (_hasPin && !_isVerified)
+{
+    <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8">
+        <div class="lock-screen @(_isVerifyError ? "animate-shake" : "animate-pulse")">
+            <div class="pin-card">
+                <div class="d-flex justify-center mb-6">
+                    <div style="font-size: 4rem;">🔐</div>
+                </div>
+                <MudText Typo="Typo.h4" Style="font-family: 'Playfair Display', serif; font-weight: 800; margin-bottom: 12px;">Secure Space</MudText>
+                <MudText Typo="Typo.body1" Style="opacity: 0.8; margin-bottom: 32px;">Please enter your secret PIN to access settings</MudText>
+                
+                <MudTextField @bind-Value="_verifyPin" Placeholder="****" InputType="InputType.Password" 
+                              Variant="Variant.Text" Class="mb-8" MaxLength="4" 
+                              Style="text-align: center; font-size: 2rem; color: white !important;" 
+                              Immediate="true" OnKeyUp="@(async (e) => { if (e.Key == "Enter") await VerifyAccess(); })"
+                              HelperText="@_verifyErrorMsg" />
+                
+                <MudButton Variant="Variant.Filled" Style="background: white; color: #667eea; font-weight: 800; border-radius: 12px; padding: 12px 32px;" 
+                           FullWidth="true" OnClick="VerifyAccess">Unlock</MudButton>
+            </div>
+        </div>
+    </MudContainer>
+}
+else
+{
+    <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8 pb-12">
+        <div class="settings-header animate-slide-in-right">
+            <MudText Typo="Typo.h3" Style="font-family: 'Playfair Display', serif; font-weight: 800; margin-bottom: 8px;">⚙️ Preferences</MudText>
+            <MudText Typo="Typo.subtitle1" Style="opacity: 0.9;">Make MindFlow truly yours</MudText>
+        </div>
+        
+        <div class="animate-slide-in-left">
+            <div class="settings-card @(_isSetError ? "animate-shake" : "")">
+                <div class="d-flex align-center mb-4">
+                    <div class="icon-box mr-4">
+                        <MudIcon Icon="@Icons.Material.Filled.Security" />
+                    </div>
+                    <div>
+                        <MudText Typo="Typo.h6" Style="font-weight: 700;">Security</MudText>
+                        <MudText Typo="Typo.body2" Style="color: #718096;">Guard your inner thoughts from prying eyes</MudText>
+                    </div>
+                </div>
+                
+                @if (_hasPin)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-4">PIN protection is currently active.</MudAlert>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="RemovePin" Style="border-radius: 10px; font-weight: 600;">Disable PIN Lock</MudButton>
+                }
+                else
+                {
+                    <MudGrid>
+                        <MudItem xs="12" md="8">
+                            <MudTextField @bind-Value="_newPin" Label="Create 4-digit PIN" InputType="InputType.Password" MaxLength="4" Variant="Variant.Outlined" HelperText="@_setErrorMsg" />
+                        </MudItem>
+                        <MudItem xs="12" md="4" Class="d-flex align-center">
+                            <MudButton Variant="Variant.Filled" Class="btn-gradient" FullWidth="true" OnClick="SetPin" >Enable Security</MudButton>
+                        </MudItem>
+                    </MudGrid>
+                }
+            </div>
+
+            <div class="settings-card">
+                <div class="d-flex align-center mb-4">
+                    <div class="icon-box mr-4" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <MudIcon Icon="@Icons.Material.Filled.Palette" />
+                    </div>
+                    <div>
+                        <MudText Typo="Typo.h6" Style="font-weight: 700;">Aesthetics</MudText>
+                        <MudText Typo="Typo.body2" Style="color: #718096;">Choose a theme that matches your current vibe</MudText>
+                    </div>
+                </div>
+                <MudSelect T="int" Label="App Theme" @bind-Value="_themePreference" SelectedValuesChanged="UpdateTheme" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomCenter">
+                    <MudSelectItem Value="0">Auto (System Harmony)</MudSelectItem>
+                    <MudSelectItem Value="1">Luminous (Light Mode)</MudSelectItem>
+                    <MudSelectItem Value="2">Ethereal (Dark Mode)</MudSelectItem>
+                </MudSelect>
+            </div>
+
+            <div class="settings-card">
+                <div class="d-flex align-center mb-4">
+                    <div class="icon-box mr-4" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <MudIcon Icon="@Icons.Material.Filled.CloudDownload" />
+                    </div>
+                    <div>
+                        <MudText Typo="Typo.h6" Style="font-weight: 700;">Data & Export</MudText>
+                        <MudText Typo="Typo.body2" Style="color: #718096;">Take your memories with you anywhere</MudText>
+                    </div>
+                </div>
+                <MudButton Variant="Variant.Filled" Style="background: #4facfe; color: white; border-radius: 10px; font-weight: 600;" 
+                           OnClick="@(() => Nav.NavigateTo("/export"))" StartIcon="@Icons.Material.Filled.PictureAsPdf">Generate Reflection PDF</MudButton>
+            </div>
+        </div>
+    </MudContainer>
+}
+
+@code {
+    private bool _hasPin = false;
+    private bool _isVerified = false;
+    private string _verifyPin = "";
+    private string _newPin = "";
+    private int _themePreference = 0; // 0=System, 1=Light, 2=Dark
+
+    private bool _isVerifyError = false;
+    private string _verifyErrorMsg = "";
+    private bool _isSetError = false;
+    private string _setErrorMsg = "";
+
+    private async Task VerifyAccess()
+    {
+        _isVerifyError = false;
+        _verifyErrorMsg = "";
+
+        if (string.IsNullOrWhiteSpace(_verifyPin))
+        {
+            _isVerifyError = true;
+            _verifyErrorMsg = "PIN cannot be empty";
+            return;
+        }
+
+        if (await Security.VerifyPinAsync(_verifyPin))
+        {
+            _isVerified = true;
+            StateHasChanged();
+        }
+        else
+        {
+            _isVerifyError = true;
+            _verifyErrorMsg = "Incorrect PIN";
+            _verifyPin = "";
+            StateHasChanged();
+            
+            await Task.Delay(500);
+            _isVerifyError = false;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadState();
+    }
+
+    private async Task LoadState()
+    {
+        _hasPin = await Security.HasPinAsync();
+        _themePreference = Microsoft.Maui.Storage.Preferences.Get("theme_pref", 0);
+    }
+
+    private async Task SetPin()
+    {
+        _isSetError = false;
+        _setErrorMsg = "";
+
+        if (string.IsNullOrWhiteSpace(_newPin))
+        {
+            _isSetError = true;
+            _setErrorMsg = "PIN cannot be empty";
+            TriggerSetShake();
+            return;
+        }
+
+        if (_newPin.Length != 4 || !_newPin.All(char.IsDigit))
+        {
+            _isSetError = true;
+            _setErrorMsg = "PIN must be exactly 4 digits";
+            TriggerSetShake();
+            return;
+        }
+
+        await Security.SetPinAsync(_newPin);
+        Snackbar.Add("PIN Set Successfully", Severity.Success);
+        _newPin = "";
+        await LoadState();
+    }
+
+    private async void TriggerSetShake()
+    {
+        StateHasChanged();
+        await Task.Delay(500);
+        _isSetError = false;
+        StateHasChanged();
+    }
+
+    private async Task RemovePin()
+    {
+        Security.RemovePin();
+        Snackbar.Add("PIN Removed", Severity.Success);
+        await LoadState();
+    }
+
+    private void UpdateTheme()
+    {
+        Microsoft.Maui.Storage.Preferences.Set("theme_pref", _themePreference);
+        // Notify MainLayout
+        Notifications.NotifyThemeChanged();
+    }
+}

@@ -1,0 +1,265 @@
+@page "/entries"
+@using MindFlow.Models
+@using MindFlow.Services
+@inject DatabaseService DB
+@inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 32px;
+        margin-bottom: 32px;
+        color: white;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+    }
+    
+    .filter-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 32px;
+    }
+    
+    .premium-card {
+        background: white;
+        border-radius: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(102, 126, 234, 0.08);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .premium-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 24px rgba(102, 126, 234, 0.15);
+        border-color: rgba(102, 126, 234, 0.2);
+    }
+    
+    .card-accent {
+        height: 4px;
+        background: var(--primary-gradient);
+        width: 100%;
+    }
+    
+    .mood-badge {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+    
+    .tag-badge {
+        background: rgba(118, 75, 162, 0.05);
+        color: #764ba2;
+        border: 1px solid rgba(118, 75, 162, 0.1);
+        padding: 2px 10px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+
+    .btn-gradient {
+        background: var(--primary-gradient);
+        color: white !important;
+        border-radius: 10px;
+        font-weight: 600;
+        padding: 8px 20px;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4 pb-8">
+    <div class="page-header animate-slide-in-right">
+        <MudText Typo="Typo.h3" Style="font-family: 'Playfair Display', serif; font-weight: 800; margin-bottom: 8px;">📚 Your Journey</MudText>
+        <MudText Typo="Typo.subtitle1" Style="opacity: 0.9;">Explore your past reflections and growing wisdom</MudText>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="filter-card animate-slide-in-left">
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudTextField @bind-Value="_searchTerm" Label="Search thoughts..." Variant="Variant.Outlined" 
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" AdornmentColor="Color.Primary"
+                              OnKeyUp="@(async (e) => { if (e.Key == "Enter") await SearchEntries(); })" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudSelect T="string" Label="Filter by Mood" @bind-Value="_selectedMood" Variant="Variant.Outlined" Clearable="true" AnchorOrigin="Origin.BottomCenter">
+                    @foreach (var mood in _allMoods)
+                    {
+                        <MudSelectItem Value="@mood">@mood</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudSelect T="string" Label="Filter by Tag" @bind-Value="_selectedTag" Variant="Variant.Outlined" Clearable="true" AnchorOrigin="Origin.BottomCenter">
+                    @foreach (var tag in _allTags)
+                    {
+                        <MudSelectItem Value="@tag">#@tag</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="2" Class="d-flex align-center gap-2">
+                <MudButton Variant="Variant.Filled" Class="btn-gradient flex-grow-1" OnClick="ApplyFilters">Filter</MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Default" OnClick="ClearFilters" title="Clear All" />
+            </MudItem>
+        </MudGrid>
+    </div>
+
+    <!-- Entries List -->
+    @if (_filteredEntries.Any())
+    {
+        <MudGrid>
+            @foreach (var entry in _filteredEntries)
+            {
+                <MudItem xs="12" md="6" lg="4">
+                    <div class="premium-card">
+                        <div class="card-accent"></div>
+                        <div class="pa-5 flex-grow-1">
+                            <div class="d-flex justify-space-between align-start mb-2">
+                                <div class="mood-badge">@entry.PrimaryMood</div>
+                                <MudText Typo="Typo.caption" Style="color: #a0aec0; font-weight: 600;">
+                                    @entry.CreatedAt.ToString("MMM dd, yyyy")
+                                </MudText>
+                            </div>
+                            
+                            <MudText Typo="Typo.h5" Style="font-family: 'Playfair Display', serif; font-weight: 700; color: #2d3748; margin-bottom: 12px;">
+                                @entry.Title
+                            </MudText>
+                            
+                            <div class="preview-summary mb-4" style="font-size: 0.9rem; line-height: 1.6; color: #718096; height: 4.8rem;">
+                                @((MarkupString)entry.ContentHtml)
+                            </div>
+                            
+                            @if (entry.TagList.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1 mt-auto">
+                                    @foreach (var tag in entry.TagList.Take(3))
+                                    {
+                                         <span class="tag-badge">#@tag</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        
+                        <MudDivider Light="true" Style="opacity: 0.1;" />
+                        
+                        <div class="pa-3 d-flex justify-end gap-1">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => Nav.NavigateTo($"/entry/{entry.Id}"))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteEntry(entry))" />
+                        </div>
+                    </div>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+    else
+    {
+        <div class="text-center pa-12">
+            <div style="font-size: 5rem; margin-bottom: 24px;">🎐</div>
+            <MudText Typo="Typo.h5" Style="color: #2d3748; font-weight: 700; margin-bottom: 8px;">No entries found</MudText>
+            <MudText Typo="Typo.body1" Style="color: #718096; margin-bottom: 32px;">Your journey is waiting for its first page. Start today!</MudText>
+            <MudButton Variant="Variant.Filled" Class="btn-gradient" Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="@(() => Nav.NavigateTo("/entry/new"))">
+                Write New Entry
+            </MudButton>
+        </div>
+    }
+</MudContainer>
+
+@code {
+    private List<JournalEntry> _allEntries = new();
+    private List<JournalEntry> _filteredEntries = new();
+    private string _searchTerm = "";
+    private string _selectedMood = "";
+    private string _selectedTag = "";
+    
+    private List<string> _allMoods = new() { "Happy", "Excited", "Relaxed", "Grateful", "Confident", "Calm", "Thoughtful", "Bored", "Sad", "Angry", "Stressed", "Anxious", "Lonely", "Nostalgic", "Curious" };
+    private List<string> _allTags = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEntries();
+        await LoadTags();
+    }
+
+    private async Task LoadEntries()
+    {
+        _allEntries = await DB.GetAllEntriesAsync();
+        _filteredEntries = _allEntries;
+    }
+
+    private async Task LoadTags()
+    {
+        var tagUsage = await DB.GetTagUsageAsync();
+        _allTags = tagUsage.Keys.ToList();
+    }
+
+    private async Task SearchEntries()
+    {
+        if (string.IsNullOrWhiteSpace(_searchTerm))
+        {
+            _filteredEntries = _allEntries;
+        }
+        else
+        {
+            _filteredEntries = await DB.SearchEntriesAsync(_searchTerm);
+        }
+    }
+
+    private async Task ApplyFilters()
+    {
+        _filteredEntries = _allEntries;
+
+        if (!string.IsNullOrEmpty(_selectedMood))
+        {
+            _filteredEntries = await DB.GetEntriesByMoodAsync(_selectedMood);
+        }
+
+        if (!string.IsNullOrEmpty(_selectedTag))
+        {
+            var tagFiltered = await DB.GetEntriesByTagAsync(_selectedTag);
+            if (!string.IsNullOrEmpty(_selectedMood))
+            {
+                _filteredEntries = _filteredEntries.Intersect(tagFiltered).ToList();
+            }
+            else
+            {
+                _filteredEntries = tagFiltered;
+            }
+        }
+    }
+
+    private async Task ClearFilters()
+    {
+        _searchTerm = "";
+        _selectedMood = "";
+        _selectedTag = "";
+        _filteredEntries = _allEntries;
+    }
+
+    private async Task DeleteEntry(JournalEntry entry)
+    {
+        bool? result = await DialogService.ShowMessageBox(
+            "Delete Entry",
+            $"Are you sure you want to delete '{entry.Title}'?",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (result == true)
+        {
+            await DB.DeleteEntryAsync(entry);
+            Snackbar.Add("Entry deleted successfully", Severity.Success);
+            await LoadEntries();
+        }
+    }
+}

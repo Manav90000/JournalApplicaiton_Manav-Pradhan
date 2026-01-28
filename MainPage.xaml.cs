@@ -1,4 +1,4 @@
-﻿namespace JournalApp;
+namespace MindFlow;
 
 public partial class MainPage : ContentPage
 {

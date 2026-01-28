@@ -1,7 +1,7 @@
-﻿using Android.App;
+using Android.App;
 using Android.Runtime;
 
-namespace JournalApp;
+namespace MindFlow;
 
 [Application]
 public class MainApplication : MauiApplication

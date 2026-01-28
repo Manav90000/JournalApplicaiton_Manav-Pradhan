@@ -1,0 +1,135 @@
+@using MindFlow.Services
+@inject SecurityService Security
+@inject ISnackbar Snackbar
+
+<style>
+    .login-overlay-bg {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 100vh;
+        width: 100vw;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .glass-login-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(25px);
+        -webkit-backdrop-filter: blur(25px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 56px;
+        border-radius: 32px;
+        text-align: center;
+        width: 90%;
+        max-width: 440px;
+        box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+    }
+    
+    .logo-glow {
+        font-size: 5rem;
+        filter: drop-shadow(0 0 20px rgba(255,255,255,0.4));
+        margin-bottom: 24px;
+        display: block;
+    }
+
+    .login-input .mud-input-slot {
+        color: white !important;
+        font-size: 1.5rem !important;
+        text-align: center !important;
+        letter-spacing: 0.5rem !important;
+    }
+
+    .login-input .mud-input-underline:before {
+        border-bottom: 2px solid rgba(255,255,255,0.3) !important;
+    }
+
+    .login-input .mud-input-underline:after {
+        border-bottom: 2px solid white !important;
+    }
+
+    .unlock-btn {
+        background: white !important;
+        color: #764ba2 !important;
+        font-weight: 800 !important;
+        letter-spacing: 1px !important;
+        border-radius: 16px !important;
+        padding: 16px !important;
+        margin-top: 32px !important;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important;
+        transition: all 0.3s ease !important;
+    }
+
+    .unlock-btn:hover {
+        transform: scale(1.02);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.2) !important;
+    }
+</style>
+
+<div class="login-overlay-bg">
+    <div class="glass-login-card @(_isError ? "animate-shake" : "animate-pulse")">
+        <span class="logo-glow">✨</span>
+        <MudText Typo="Typo.h3" Style="font-family: 'Playfair Display', serif; font-weight: 800; color: white; margin-bottom: 8px;">MindFlow</MudText>
+        <MudText Typo="Typo.body1" Style="color: rgba(255,255,255,0.8); margin-bottom: 48px;">Welcome back to your inner sanctuary</MudText>
+        
+        <MudTextField @bind-Value="_pin" Placeholder="••••" InputType="InputType.Password" 
+                      Variant="Variant.Text" Class="login-input" MaxLength="4" 
+                      Immediate="true" OnKeyUp="@(async (e) => { if (e.Key == "Enter") await Unlock(); })"
+                      HelperText="@_errorMessage" HelperTextOnFocus="true" />
+        
+        <MudButton Variant="Variant.Filled" Class="unlock-btn" FullWidth="true" OnClick="Unlock">
+            OPEN YOUR FLOW
+        </MudButton>
+        
+        <MudText Typo="Typo.caption" Style="color: rgba(255,255,255,0.5); margin-top: 32px; display: block;">
+            Your thoughts are safe and encrypted
+        </MudText>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnUnlocked { get; set; }
+    private string _pin = "";
+    private bool _isError = false;
+    private string _errorMessage = "";
+
+    private async Task Unlock()
+    {
+        _isError = false;
+        _errorMessage = "";
+
+        if (string.IsNullOrWhiteSpace(_pin))
+        {
+            _isError = true;
+            _errorMessage = "PIN cannot be empty";
+            return;
+        }
+
+        if (_pin.Length < 4)
+        {
+            _isError = true;
+            _errorMessage = "PIN must be 4 digits";
+            return;
+        }
+
+        if (await Security.VerifyPinAsync(_pin))
+        {
+            await OnUnlocked.InvokeAsync();
+        }
+        else
+        {
+            _isError = true;
+            _errorMessage = "Incorrect PIN. Please try again.";
+            _pin = "";
+            StateHasChanged();
+            
+            // Wait a bit and reset error state for next attempt shake
+            await Task.Delay(500);
+            _isError = false;
+            StateHasChanged();
+        }
+    }
+}

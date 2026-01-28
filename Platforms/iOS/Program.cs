@@ -1,7 +1,7 @@
-﻿using ObjCRuntime;
+using ObjCRuntime;
 using UIKit;
 
-namespace JournalApp;
+namespace MindFlow;
 
 public class Program
 {

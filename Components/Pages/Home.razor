@@ -1,5 +1,443 @@
-﻿@page "/"
+s@page "/"
+@using MindFlow.Models
+@using MindFlow.Services
+@inject DatabaseService DB
+@inject NavigationManager Nav
 
-<h1>Hello, world!</h1>
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 24px;
+        padding: 48px 32px;
+        margin-bottom: 32px;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.25);
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        animation: float 6s ease-in-out infinite;
+    }
+    
+    @@keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 24px;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255,255,255,0.3);
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 32px rgba(102, 126, 234, 0.2);
+    }
+    
+    .stat-number {
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 8px;
+        color: #718096;
+    }
+    
+    .section-card {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.08);
+        transition: all 0.3s ease;
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+    
+    .section-card:hover {
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .section-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .action-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 28px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .action-button::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        transition: left 0.5s;
+    }
+    
+    .action-button:hover::before {
+        left: 100%;
+    }
+    
+    .action-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+    }
+    
+    .mood-bar {
+        height: 8px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transition: all 0.3s ease;
+    }
+    
+    .entry-item {
+        padding: 20px;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border-left: 4px solid transparent;
+    }
+    
+    .entry-item:hover {
+        background: linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%);
+        border-left-color: #667eea;
+        transform: translateX(4px);
+    }
+    
+    .insight-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        margin-right: 16px;
+    }
+    
+    .gradient-bg-1 {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .gradient-bg-2 {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+    
+    .gradient-bg-3 {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+</style>
 
-Welcome to your new app.
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+    <!-- Hero Section -->
+    <div class="hero-section animate-slide-in-right">
+        <MudText Typo="Typo.h2" Style="font-family: 'Playfair Display', serif; font-weight: 800; margin-bottom: 12px;">
+            ✨ Welcome to MindFlow
+        </MudText>
+        <MudText Typo="Typo.h6" Style="opacity: 0.95; font-weight: 400;">
+            Your personal sanctuary for thoughts, dreams, and reflections
+        </MudText>
+    </div>
+    
+    <MudGrid>
+        <!-- Quick Stats with Modern Cards -->
+        <MudItem xs="12" md="4">
+            <div class="stat-card">
+                <div class="stat-number">🔥 @_currentStreak</div>
+                <div class="stat-label">Current Streak</div>
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <div class="stat-card">
+                <div class="stat-number">📝 @_totalEntries</div>
+                <div class="stat-label">Total Entries</div>
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <div class="stat-card">
+                <div class="stat-number">⭐ @_longestStreak</div>
+                <div class="stat-label">Longest Streak</div>
+            </div>
+        </MudItem>
+
+        <!-- Insights Section -->
+        <MudItem xs="12" md="6">
+            <div class="section-card">
+                <div class="section-title">💡 Insights</div>
+                <MudStack Spacing="3">
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <div class="insight-icon gradient-bg-1" style="color: white;">😊</div>
+                        <div>
+                            <MudText Typo="Typo.body1" Style="font-weight: 600;">Most Frequent Mood</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@(_mostFrequentMood ?? "None yet")</MudText>
+                        </div>
+                    </MudStack>
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <div class="insight-icon gradient-bg-2" style="color: white;">📅</div>
+                        <div>
+                            <MudText Typo="Typo.body1" Style="font-weight: 600;">Missed Days (Last 30)</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@(_missedDaysCount == 0 ? "Perfect! 🎉" : _missedDaysCount.ToString())</MudText>
+                        </div>
+                    </MudStack>
+                </MudStack>
+                
+                @if (_missedDays.Any())
+                {
+                    <MudText Typo="Typo.caption" Class="mt-3" Style="color: #a0aec0;">
+                        Focus on: @(string.Join(", ", _missedDays.Take(3).Select(d => d.ToString("MMM dd"))))...
+                    </MudText>
+                }
+            </div>
+        </MudItem>
+
+        <!-- Word Count Trends -->
+        <MudItem xs="12" md="6">
+            <div class="section-card" style="min-height: 280px;">
+                <div class="section-title">📊 Word Count Trends</div>
+                @if (_wordCountTrends.Any())
+                {
+                    <MudStack Spacing="2">
+                        @foreach (var trend in _wordCountTrends.OrderByDescending(x => x.Key).Take(5))
+                        {
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                                <MudText Typo="Typo.body2" Style="min-width: 80px; font-weight: 600;">@trend.Key.ToString("MMM dd")</MudText>
+                                <div style="flex: 1; margin: 0 16px;">
+                                    <div class="mood-bar" style="width: @(Math.Min(100, trend.Value / 10))%;"></div>
+                                </div>
+                                <MudText Typo="Typo.body2" Style="color: #667eea; font-weight: 700;">@trend.Value words</MudText>
+                            </MudStack>
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                    <MudText Color="Color.Secondary" Style="text-align: center; padding: 40px 0;">
+                        Start writing to see your trends! ✍️
+                    </MudText>
+                }
+            </div>
+        </MudItem>
+
+        <!-- Quick Actions -->
+        <MudItem xs="12">
+            <div class="section-card">
+                <div class="section-title">⚡ Quick Actions</div>
+                <MudStack Row="true" Spacing="3" Style="flex-wrap: wrap;">
+                    <MudButton Variant="Variant.Filled" 
+                               Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 14px 28px; font-weight: 600; box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);"
+                               StartIcon="@Icons.Material.Filled.Add" 
+                               OnClick="@(() => Nav.NavigateTo("/entry/new"))">
+                        New Entry
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               Style="border: 2px solid #667eea; color: #667eea; border-radius: 12px; padding: 14px 28px; font-weight: 600;"
+                               StartIcon="@Icons.Material.Filled.List" 
+                               OnClick="@(() => Nav.NavigateTo("/entries"))">
+                        View All Entries
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               Style="border: 2px solid #764ba2; color: #764ba2; border-radius: 12px; padding: 14px 28px; font-weight: 600;"
+                               StartIcon="@Icons.Material.Filled.CalendarMonth" 
+                               OnClick="@(() => Nav.NavigateTo("/calendar"))">
+                        Calendar View
+                    </MudButton>
+                </MudStack>
+            </div>
+        </MudItem>
+
+        <!-- Mood Distribution & Tag Usage -->
+        <MudItem xs="12" md="6">
+            <div class="section-card">
+                <div class="section-title">😊 Mood Distribution</div>
+                @if (_moodDistribution.Any())
+                {
+                    <MudStack Spacing="3">
+                        @foreach (var mood in _moodDistribution.OrderByDescending(x => x.Value).Take(5))
+                        {
+                            <div>
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-1">
+                                    <MudText Typo="Typo.body1" Style="font-weight: 600;">@mood.Key</MudText>
+                                    <MudText Typo="Typo.body2" Style="color: #667eea; font-weight: 700;">@mood.Value</MudText>
+                                </MudStack>
+                                <div style="width: 100%; height: 8px; background: rgba(102, 126, 234, 0.1); border-radius: 8px; overflow: hidden;">
+                                    <div class="mood-bar" style="width: @((double)mood.Value / _totalEntries * 100)%;"></div>
+                                </div>
+                            </div>
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                   <MudText Typo="Typo.body1" Color="Color.Secondary" Style="text-align: center; padding: 40px 0;">
+                       No data yet. Start journaling! 📝
+                   </MudText>
+                }
+            </div>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+             <div class="section-card">
+                <div class="section-title">🏷️ Most Used Tags</div>
+                @if (_tagUsage.Any())
+                {
+                    <MudStack Spacing="3">
+                        @foreach (var tag in _tagUsage.OrderByDescending(x => x.Value).Take(5))
+                        {
+                            <div>
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" Class="mb-1">
+                                    <MudText Typo="Typo.body1" Style="font-weight: 600;">#@tag.Key</MudText>
+                                    <MudText Typo="Typo.body2" Style="color: #764ba2; font-weight: 700;">@tag.Value</MudText>
+                                </MudStack>
+                                <div style="width: 100%; height: 8px; background: rgba(118, 75, 162, 0.1); border-radius: 8px; overflow: hidden;">
+                                    <div style="height: 100%; background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%); width: @((double)tag.Value / _totalEntries * 100)%; transition: all 0.3s ease;"></div>
+                                </div>
+                            </div>
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                   <MudText Typo="Typo.body1" Color="Color.Secondary" Style="text-align: center; padding: 40px 0;">
+                       No tags yet. Add some! 🏷️
+                   </MudText>
+                }
+            </div>
+        </MudItem>
+
+        <!-- Recent Entries -->
+        <MudItem xs="12">
+            <div class="section-card">
+                <div class="section-title">📚 Recent Entries</div>
+                @if (_recentEntries.Any())
+                {
+                    <MudStack Spacing="2">
+                        @foreach (var entry in _recentEntries)
+                        {
+                            <div class="entry-item" @onclick="@(() => Nav.NavigateTo($"/entry/{entry.Id}"))">
+                                <MudStack>
+                                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
+                                        <MudText Typo="Typo.h6" Style="font-family: 'Playfair Display', serif; font-weight: 700; color: #2d3748;">
+                                            @entry.Title
+                                        </MudText>
+                                        <MudChip T="string" Size="Size.Small" Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                                            @entry.PrimaryMood
+                                        </MudChip>
+                                    </MudStack>
+                                    <MudText Typo="Typo.body2" Style="color: #a0aec0; font-weight: 500;">
+                                        📅 @entry.CreatedAt.ToString("MMMM dd, yyyy")
+                                    </MudText>
+                                    <div class="markdown-body mt-2 preview-summary" style="background: transparent; padding: 0; box-shadow: none;">
+                                        @((MarkupString)entry.ContentHtml)
+                                    </div>
+                                </MudStack>
+                            </div>
+                            @if (entry != _recentEntries.Last())
+                            {
+                                <MudDivider Style="opacity: 0.3;" />
+                            }
+                        }
+                    </MudStack>
+                }
+                else
+                {
+                    <div style="text-align: center; padding: 60px 20px;">
+                        <div style="font-size: 4rem; margin-bottom: 16px;">✍️</div>
+                        <MudText Typo="Typo.h6" Style="color: #718096; margin-bottom: 8px;">
+                            No entries yet
+                        </MudText>
+                        <MudText Typo="Typo.body1" Color="Color.Secondary">
+                            Start your journaling journey today!
+                        </MudText>
+                        <MudButton Variant="Variant.Filled" 
+                                   Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; margin-top: 24px; padding: 12px 32px; font-weight: 600;"
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   OnClick="@(() => Nav.NavigateTo("/entry/new"))">
+                            Create First Entry
+                        </MudButton>
+                    </div>
+                }
+            </div>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private int _currentStreak = 0;
+    private int _longestStreak = 0;
+    private int _totalEntries = 0;
+    private string? _mostFrequentMood;
+    private List<DateTime> _missedDays = new();
+    private int _missedDaysCount = 0;
+    private Dictionary<DateTime, int> _wordCountTrends = new();
+    private List<JournalEntry> _recentEntries = new();
+    private Dictionary<string, int> _moodDistribution = new();
+    private Dictionary<string, int> _tagUsage = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        var allEntries = await DB.GetAllEntriesAsync();
+        _totalEntries = allEntries.Count;
+        _recentEntries = allEntries.Take(5).ToList();
+        
+        _currentStreak = await DB.GetCurrentStreakAsync();
+        _longestStreak = await DB.GetLongestStreakAsync();
+        
+        _moodDistribution = await DB.GetMoodDistributionAsync();
+        _tagUsage = await DB.GetTagUsageAsync();
+        _mostFrequentMood = await DB.GetMostFrequentMoodAsync();
+        
+        _missedDays = await DB.GetMissedDaysAsync(30);
+        _missedDaysCount = _missedDays.Count;
+        
+        _wordCountTrends = await DB.GetWordCountTrendsAsync(7);
+    }
+}

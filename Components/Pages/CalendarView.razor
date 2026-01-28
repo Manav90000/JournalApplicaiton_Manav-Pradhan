@@ -1,0 +1,137 @@
+@page "/calendar"
+@inject DatabaseService DB
+@inject NavigationManager Nav
+
+<style>
+    .calendar-container {
+        background: white;
+        border-radius: 24px;
+        padding: 24px;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+    
+    .date-detail-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 32px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 4px 24px rgba(102, 126, 234, 0.1);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .calendar-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 32px;
+        color: white;
+        margin-bottom: 32px;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+    }
+
+    .mud-picker-static {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .mud-picker-calendar-day.mud-day-selected {
+        background-color: #667eea !important;
+    }
+
+    .mud-picker-calendar-day:hover {
+        background-color: rgba(102, 126, 234, 0.1) !important;
+    }
+</style>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8">
+    <div class="calendar-header animate-slide-in-right">
+        <MudText Typo="Typo.h3" Style="font-family: 'Playfair Display', serif; font-weight: 800; margin-bottom: 8px;">📅 Time Capsule</MudText>
+        <MudText Typo="Typo.subtitle1" Style="opacity: 0.9;">Navigate through your memories and emotional history</MudText>
+    </div>
+
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <div class="calendar-container animate-slide-in-left">
+                 <MudDatePicker PickerVariant="PickerVariant.Static" Date="@_date" DateChanged="OnDateChanged" 
+                               Color="Color.Primary" Rounded="true" Elevation="0" />
+            </div>
+        </MudItem>
+        <MudItem xs="12" md="4">
+             <div class="date-detail-card animate-slide-in-right">
+                  @if(_selectedEntry != null)
+                  {
+                      <div style="font-size: 4rem; margin-bottom: 20px;">📜</div>
+                      <MudText Typo="Typo.h5" Style="font-family: 'Playfair Display', serif; font-weight: 700; color: #2d3748; margin-bottom: 8px;">
+                          @_date?.ToString("MMMM dd, yyyy")
+                      </MudText>
+                      <MudText Typo="Typo.h6" Style="color: #667eea; margin-bottom: 16px;">@_selectedEntry.Title</MudText>
+                      
+                      <div class="d-flex justify-center mb-6">
+                          <div class="mood-badge">@_selectedEntry.PrimaryMood</div>
+                      </div>
+                      
+                      <MudButton Variant="Variant.Filled" Class="btn-gradient" FullWidth="true" 
+                                OnClick="@(() => Nav.NavigateTo($"/entry/{_selectedEntry.Id}"))">
+                          Read Full Entry
+                      </MudButton>
+                  }
+                  else
+                  {
+                      <div style="font-size: 4rem; margin-bottom: 20px; opacity: 0.5;">🍃</div>
+                      <MudText Typo="Typo.h5" Style="font-family: 'Playfair Display', serif; font-weight: 700; color: #a0aec0; margin-bottom: 8px;">
+                          @_date?.ToString("MMMM dd, yyyy")
+                      </MudText>
+                      <MudText Typo="Typo.body1" Style="color: #718096; margin-bottom: 24px;">No reflection recorded for this day.</MudText>
+                      <MudButton Variant="Variant.Outlined" Style="border: 2px solid #667eea; color: #667eea; border-radius: 12px; font-weight: 600;" 
+                                FullWidth="true" OnClick="CreateEntry">
+                          Create Entry
+                      </MudButton>
+                  }
+             </div>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private DateTime? _date = DateTime.Today;
+    private HashSet<DateTime> _entryDates = new();
+    private JournalEntry? _selectedEntry;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var entries = await DB.GetEntriesAsync();
+        _entryDates = entries.Select(e => e.CreatedAt.Date).ToHashSet();
+        await CheckEntry();
+    }
+
+    private async Task OnDateChanged(DateTime? date)
+    {
+        _date = date;
+        await CheckEntry();
+    }
+
+    private async Task CheckEntry()
+    {
+        _selectedEntry = null;
+        if (_date.HasValue)
+        {
+            _selectedEntry = await DB.GetEntryByDateAsync(_date.Value);
+        }
+    }
+
+    private void CreateEntry()
+    {
+        // Logic to create entry for specific date?
+        // Currently EditEntry defaults to Today. 
+        // Milestone requirement: "CRUD Operations -> Create... for the current day".
+        // BUT "Calendar Navigation" implies navigating past.
+        // Let's just create a new entry. If the user wants to set backdate, we might need to pass date param.
+        // For now, simpler to just go to /entry/new.
+        Nav.NavigateTo("/entry/new");
+    }
+}

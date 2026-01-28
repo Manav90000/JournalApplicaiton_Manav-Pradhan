@@ -1,27 +1,18 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+<div class="top-row ps-3 navbar navbar-dark" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-bottom: 1px solid rgba(255,255,255,0.1);">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">JournalApp</a>
+        <a class="navbar-brand" href="" style="font-family: 'Playfair Display', serif; font-weight: 800; font-size: 1.5rem;">✨ MindFlow</a>
     </div>
 </div>
 
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()" style="background: #f8f9ff;">
+    <MudNavMenu Class="pa-2">
+        <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.AutoGraph" Class="mb-1 rounded-lg">Dashboard</MudNavLink>
+        <MudNavLink Href="entries" Icon="@Icons.Material.Filled.LibraryBooks" Class="mb-1 rounded-lg">All Entries</MudNavLink>
+        <MudNavLink Href="calendar" Icon="@Icons.Material.Filled.EventNote" Class="mb-1 rounded-lg">Calendar View</MudNavLink>
+        <MudNavLink Href="entry/new" Icon="@Icons.Material.Filled.AutoFixHigh" Class="mb-1 rounded-lg">New Reflection</MudNavLink>
+        <MudDivider Class="my-2" />
+        <MudNavLink Href="settings" Icon="@Icons.Material.Filled.SettingsSuggest" Class="mb-1 rounded-lg">Settings</MudNavLink>
+    </MudNavMenu>
 </div>

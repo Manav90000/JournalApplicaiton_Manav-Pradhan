@@ -1,6 +1,6 @@
-﻿using Foundation;
+using Foundation;
 
-namespace JournalApp;
+namespace MindFlow;
 
 [Register("AppDelegate")]
 public class AppDelegate : MauiUIApplicationDelegate

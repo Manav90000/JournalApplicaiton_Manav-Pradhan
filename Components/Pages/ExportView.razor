@@ -1,0 +1,153 @@
+@page "/export"
+@layout PrintLayout
+@using MindFlow.Models
+@using MindFlow.Services
+@inject DatabaseService DB
+@inject IJSRuntime JS
+@inject ExportService ExportService
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4 printable-content">
+    <div class="d-flex justify-space-between align-center no-print mb-4">
+        <MudText Typo="Typo.h4">Journal Export</MudText>
+        <div class="d-flex gap-2 align-center">
+            <MudDateRangePicker DateRange="_dateRange" Label="Filter Dates" Placeholder="All Time" DateRangeChanged="OnDateRangeChanged" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Print" StartIcon="@Icons.Material.Filled.Print">Print View</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="DownloadPdf" StartIcon="@Icons.Material.Filled.Download" Disabled="@_isExporting">
+                @if(_isExporting) { <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true"/> }
+                else { <span>Download PDF</span> }
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@(() => Nav.NavigateTo("/settings"))">Back</MudButton>
+        </div>
+    </div>
+ 
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center align-center pa-8">
+            <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+            <MudText Class="ml-2">Loading entries...</MudText>
+        </div>
+    }
+    else if (_loadError != null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">Error loading entries: @_loadError</MudAlert>
+    }
+    else if (!_filteredEntries.Any())
+    {
+        <MudAlert Severity="Severity.Info">No entries found for the selected range.</MudAlert>
+    }
+
+    @foreach (var group in _filteredEntries.GroupBy(e => e.CreatedAt.ToString("MMMM yyyy")))
+    {
+        <MudText Typo="Typo.h5" Class="mt-6 mb-2 border-bottom">@group.Key</MudText>
+        @foreach (var entry in group)
+        {
+            <div class="mb-6">
+                <div class="d-flex justify-space-between align-center mb-1">
+                    <MudText Typo="Typo.h6">@entry.CreatedAt.ToShortDateString() - @entry.Title</MudText>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Text">@entry.PrimaryMood</MudChip>
+                </div>
+                <MudText Typo="Typo.body2" Class="mb-2 text-muted">Variables: @string.Join(", ", entry.SecondaryMoodList) | Tags: @string.Join(", ", entry.TagList)</MudText>
+                
+                <div class="entry-content markdown-body">
+                    @((MarkupString)(entry.ContentHtml ?? string.Empty))
+                </div>
+            </div>
+            <MudDivider Class="my-4" />
+        }
+    }
+</MudContainer>
+
+<style>
+    @@media print {
+        .no-print { display: none !important; }
+        .mud-layout { display: block !important; padding: 0 !important; margin: 0 !important; }
+        .mud-main-content { padding: 0 !important; margin: 0 !important; }
+        body { background-color: white !important; color: black !important; }
+    }
+</style>
+
+@code {
+    private List<JournalEntry> _allEntries = new();
+    private List<JournalEntry> _filteredEntries = new();
+    private DateRange _dateRange = new();
+    private bool _isExporting = false;
+
+    private bool _isLoading = true;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _isLoading = true;
+            _allEntries = await DB.GetEntriesAsync();
+            _filteredEntries = _allEntries;
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void OnDateRangeChanged(DateRange range)
+    {
+        _dateRange = range;
+        if (_dateRange.Start == null)
+        {
+            _filteredEntries = _allEntries;
+        }
+        else
+        {
+            var start = _dateRange.Start.Value.Date;
+            var end = _dateRange.End?.Date.AddDays(1).AddTicks(-1) ?? start.AddDays(1).AddTicks(-1);
+            _filteredEntries = _allEntries.Where(e => e.CreatedAt >= start && e.CreatedAt <= end).ToList();
+        }
+    }
+
+    private async Task DownloadPdf()
+    {
+        if (!_filteredEntries.Any())
+        {
+            Snackbar.Add("No entries to export.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            _isExporting = true;
+            StateHasChanged();
+
+            string fileName = $"Journal_Export_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+            bool success = await ExportService.ExportToPdfAsync(_filteredEntries, fileName);
+
+            if (success)
+            {
+                Snackbar.Add("Journal exported successfully!", Severity.Success);
+            }
+            else
+            {
+                // Note: success will be false if user cancels the Save dialog
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Export failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isExporting = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Print()
+    {
+        await JS.InvokeVoidAsync("print");
+    }
+}

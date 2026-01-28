@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>JournalApp</title>
     <base href="/" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="JournalApp.styles.css" />
     <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
 </head>
 
 <body>
@@ -24,6 +28,112 @@
     </div>
 
     <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script>
+        window.markdownEditor = {
+            insertText: function (elementId, startTag, endTag, placeholder) {
+                const textField = document.getElementById(elementId);
+                const actualTextArea = textField?.tagName === 'TEXTAREA' ? textField : textField?.querySelector('textarea');
+
+                if (!actualTextArea) return null;
+
+                const result = this.applyToTextArea(actualTextArea, startTag, endTag, placeholder);
+
+                // Return value for Blazor binding update
+                return result;
+            },
+            applyToTextArea: function (textArea, startTag, endTag, placeholder) {
+                const start = textArea.selectionStart;
+                const end = textArea.selectionEnd;
+                const text = textArea.value;
+                const selectedText = text.substring(start, end);
+                const before = text.substring(0, start);
+                const after = text.substring(end);
+
+                let newText;
+                let newSelectionStart = start;
+                let newSelectionEnd = end;
+
+                // Check for Toggling (Bold/Italic)
+                const isToggling = (startTag === endTag && endTag !== "" &&
+                    before.endsWith(startTag) && after.startsWith(endTag));
+
+                // Handle Headings/Lists (Line-based)
+                const isLineModifier = startTag.endsWith(" ") && endTag === "";
+
+                if (isToggling) {
+                    // Remove tags
+                    const b = before.substring(0, before.length - startTag.length);
+                    const a = after.substring(endTag.length);
+                    newText = b + selectedText + a;
+                    newSelectionStart = start - startTag.length;
+                    newSelectionEnd = end - startTag.length;
+                } else if (isLineModifier) {
+                    // Ensure we are at start of line
+                    const lineStart = before.lastIndexOf('\n') + 1;
+                    const currentLineStart = text.substring(lineStart, lineStart + startTag.length);
+
+                    // If line already starts with this tag, remove it (toggle)
+                    if (currentLineStart === startTag) {
+                        newText = text.substring(0, lineStart) + text.substring(lineStart + startTag.length);
+                        newSelectionStart = Math.max(lineStart, start - startTag.length);
+                        newSelectionEnd = Math.max(lineStart, end - startTag.length);
+                    } else {
+                        newText = text.substring(0, lineStart) + startTag + text.substring(lineStart);
+                        newSelectionStart = start + startTag.length;
+                        newSelectionEnd = end + startTag.length;
+                    }
+                } else {
+                    // Standard wrapping
+                    const insert = selectedText.length > 0 ? selectedText : placeholder;
+                    newText = before + startTag + insert + endTag + after;
+
+                    if (selectedText.length > 0) {
+                        newSelectionStart = start + startTag.length;
+                        newSelectionEnd = end + startTag.length;
+                    } else {
+                        // Select the placeholder
+                        newSelectionStart = start + startTag.length;
+                        newSelectionEnd = newSelectionStart + insert.length;
+                    }
+                }
+
+                textArea.value = newText;
+
+                // Trigger Blazor change
+                const event = new Event('input', { bubbles: true });
+                textArea.dispatchEvent(event);
+
+                // Restore focus and selection
+                setTimeout(() => {
+                    textArea.focus();
+                    textArea.setSelectionRange(newSelectionStart, newSelectionEnd);
+                }, 50);
+
+                return newText;
+            },
+            addKeyboardShortcuts: function (elementId, dotNetHelper) {
+                const textField = document.getElementById(elementId);
+                const actualTextArea = textField?.tagName === 'TEXTAREA' ? textField : textField?.querySelector('textarea');
+                if (!actualTextArea) return;
+
+                actualTextArea.addEventListener('keydown', function (e) {
+                    if (e.ctrlKey || e.metaKey) {
+                        switch (e.key.toLowerCase()) {
+                            case 'b':
+                                e.preventDefault();
+                                dotNetHelper.invokeMethodAsync('OnShortcutPressed', 'bold');
+                                break;
+                            case 'i':
+                                e.preventDefault();
+                                dotNetHelper.invokeMethodAsync('OnShortcutPressed', 'italic');
+                                break;
+                        }
+                    }
+                });
+            }
+        };
+    </script>
 
 </body>
 

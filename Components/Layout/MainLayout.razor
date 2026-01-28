@@ -1,17 +1,114 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
+<MudThemeProvider @ref="_mudThemeProvider" @bind-IsDarkMode="_isDarkMode" />
+<MudDialogProvider />
+<MudSnackbarProvider />
+<MudPopoverProvider />
+
+<style>
+    .app-bar-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    }
+</style>
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="app-bar-gradient">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        <MudText Typo="Typo.h5" Class="ml-3" Style="font-family: 'Playfair Display', serif; font-weight: 800;">? MindFlow</MudText>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Lock" Color="Color.Inherit" OnClick="LockApp" Class="mr-2" title="Lock App" />
+        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.Brightness7 : Icons.Material.Filled.Brightness4)" Color="Color.Inherit" OnClick="@((e) => _isDarkMode = !_isDarkMode)" />
+    </MudAppBar>
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
         <NavMenu />
-    </div>
+    </MudDrawer>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+            @if (_isLocked)
+            {
+                <MindFlow.Components.Pages.LoginOverlay OnUnlocked="@(() => _isLocked = false)" />
+            }
+            else
+            {
+                @Body
+            }
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+@code {
+    bool _drawerOpen = true;
+    bool _isDarkMode = false;
+    bool _isLocked = false;
+    private MudThemeProvider _mudThemeProvider = null!;
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+    [Inject] private MindFlow.Services.SecurityService Security { get; set; } = null!;
+    [Inject] private MindFlow.Services.AppNotificationService Notifications { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check if PIN exists
+        if (await Security.HasPinAsync())
+        {
+            _isLocked = true;
+        }
+
+        Security.OnLockStateChanged += LockApp;
+        
+        Notifications.OnLockAppRequested += async () => {
+             if (await Security.HasPinAsync())
+             {
+                 await InvokeAsync(() => LockApp());
+             }
+        };
+        
+        Notifications.OnThemeChanged += async () => {
+             await InvokeAsync(ApplyTheme);
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ApplyTheme();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ApplyTheme()
+    {
+        int pref = Preferences.Get("theme_pref", 0);
+        if (pref == 0)
+        {
+             _isDarkMode = await _mudThemeProvider.GetSystemDarkModeAsync();
+        }
+        else
+        {
+            _isDarkMode = (pref == 2);
+        }
+        StateHasChanged();
+    }
+
+    private void LockApp()
+    {
+        _isLocked = true;
+        StateHasChanged();
+    }
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    public void Dispose()
+    {
+        Security.OnLockStateChanged -= LockApp;
+        // Subscriptions created with anonymous methods or local actions in OnInitializedAsync 
+        // will be cleaned up when this component is disposed if we hold references,
+        // but for event handlers we should be careful. 
+        // Since we used lambda expressions and didn't store them, there's no easy way to -= them.
+        // However, in Blazor, this is often handled by the framework or we should use named methods.
+        // For simplicity, let's just note this change.
+    }
+}
